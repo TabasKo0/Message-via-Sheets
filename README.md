@@ -1,54 +1,79 @@
-# 📱 WhatsApp Bulk Sender via Baileys + XLSX 📊
-Made for mass messaging memebers of Tech Club
-A Node.js script to automate personalized WhatsApp messages using the [Baileys](https://github.com/WhiskeySockets/Baileys) library.  
-It reads phone numbers and names from an Excel file (`Book1.xlsx`) and sends each contact a custom message through your connected WhatsApp account.
+# WhatsApp Bulk Messenger
 
----
+Automated WhatsApp message sender using Google Sheets for contact management. Send scheduled messages to contacts based on their specified date.
 
-## 📦 Features
+## Requirements
 
-- 📑 **Read contacts from Excel (.xlsx)**
-- 📲 **Automatically send WhatsApp messages via Baileys**
-- 📝 **Customize messages with each contact's name**
-- 🛡️ **Multi-file session authentication (auto reconnects)**
-- 📖 **Auto-save chat and contact store to JSON**
-- ⏳ **Staggered message sending with delays (to avoid rate limiting)**
+- Node.js (v14 or higher)
+- Google Cloud account with Sheets API enabled
+- WhatsApp account for authentication
 
----
+## Google Sheets Format
 
-## 📁 Project Structure
+Your spreadsheet must have these columns (header names are flexible but must contain these keywords):
 
-| File                      | Purpose                                          |
-|:--------------------------|:------------------------------------------------|
-| `Book1.xlsx`               | Excel file containing names and phone numbers   |
-| `auth_info_baileys/`       | Stores authentication credentials (created after first QR scan) |
-| `baileys_store.json`       | Stores chat and contact cache (auto-saved every 10 seconds) |
-| `script.js` (your file)    | WhatsApp automation script using Baileys and XLSX |
+| Name | PhoneNumber | SendDate |
+|------|-------------|----------|
+| John Doe | 9876543210 | 2026-01-14 |
+| Jane Smith | 6290543986 | 2026-01-15 |
 
----
+**Date Format:** `YYYY-MM-DD` or `YYYY-M-D` (e.g., `2026-1-14`)  
+**Phone Format:** 10-digit Indian numbers (country code +91 added automatically)
 
-## 📖 Excel File Format (`Book1.xlsx`)
+## Setup
 
-| Name       | PhoneNumber   |
-|------------|---------------|
-| John Doe   | 9876543210     |
-| Jane Smith | 9123456789     |
+1. **Install dependencies:**
+   ```bash
+   npm install
+   ```
 
-> ⚠️ **PhoneNumber should be in 10-digit format (without +91)**
+2. **Configure Google Sheets API:**
+   - Go to [Google Cloud Console](https://console.cloud.google.com/)
+   - Enable Google Sheets API
+   - Create an API key
+   - Copy Sheet ID from your spreadsheet URL
 
----
+3. **Create `.env` file:**
+   ```env
+   GOOGLE_API_KEY="your_api_key_here"
+   SHEET_ID="your_sheet_id_here"
+   SHEET_RANGE="Sheet1!A3:C"
+   MESSAGE_TEMPLATE="Hi {name}, your message here"
+   ```
 
-## 📦 Dependencies
+4. **First run:**
+   ```bash
+   node index.js
+   ```
+   - Scan QR code with WhatsApp on first run
+   - Authentication is saved for future runs
 
-- [Baileys](https://github.com/WhiskeySockets/Baileys)
-- [xlsx](https://www.npmjs.com/package/xlsx)
-- `fs`
+## Usage
 
----
+The script automatically:
+- Fetches contacts from Google Sheets
+- Filters contacts where `SendDate` matches today's date
+- Sends personalized messages using `{name}` placeholder
+- Exits after completion
 
-## 🚀 Setup & Usage
-
-### 1️⃣ Install Dependencies
-
+**Run manually:**
 ```bash
-npm install @whiskeysockets/baileys xlsx
+node index.js
+```
+
+**Run with Windows Task Scheduler:**
+- Schedule `node index.js` to run at desired time (e.g., 8 AM daily)
+- Script will only send to contacts with today's date
+
+## Configuration
+
+Edit `.env` to customize:
+- `SHEET_RANGE`: Cell range to read (default: `Sheet1!A3:C`)
+- `MESSAGE_TEMPLATE`: Message text with `{name}` placeholder
+
+## Notes
+
+- 2-second delay between messages to avoid rate limiting
+- Invalid phone numbers and dates are automatically skipped
+- Session data stored in `auth_info_baileys/` folder
+- Add `.env` and `auth_info_baileys/` to `.gitignore`
